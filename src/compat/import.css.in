@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+@import url("resource:///org/gnome/@Resource@/styles/@Entry@");
+@import url("../adw-compat-1.5/@Override@");

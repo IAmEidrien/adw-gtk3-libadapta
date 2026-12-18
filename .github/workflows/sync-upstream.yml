@@ -1,0 +1,119 @@
+name: Sync upstream adw-gtk3
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      downstream: ${{ steps.merge.outputs.downstream }}
+      upstream: ${{ steps.merge.outputs.upstream }}
+      tree: ${{ steps.merge.outputs.tree }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check for a conflict-free, non-overlapping merge
+        id: merge
+        run: |
+          set -eu
+          git fetch --no-tags https://github.com/lassekongo83/adw-gtk3.git main
+          downstream=$(git rev-parse HEAD)
+          upstream=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$upstream" "$downstream"; then
+            echo 'Already synchronized.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          common=$(git merge-base "$downstream" "$upstream")
+          bash scripts/check-upstream.sh "$common" "$upstream"
+          git -c user.name=upstream-sync -c user.email=upstream-sync@users.noreply.github.com               merge --no-ff --no-commit "$upstream" || {
+            echo '::error title=Upstream sync needs review::The merge has conflicts. Main was left unchanged.'
+            git status --short
+            exit 1
+          }
+          printf 'downstream=%s\nupstream=%s\ntree=%s\n' \
+            "$downstream" "$upstream" "$(git write-tree)" >> "$GITHUB_OUTPUT"
+  validate:
+    needs: prepare
+    if: needs.prepare.outputs.tree != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [mint, adapta]
+    env:
+      MODE: ${{ matrix.mode }}
+      DOWNSTREAM: ${{ needs.prepare.outputs.downstream }}
+      UPSTREAM: ${{ needs.prepare.outputs.upstream }}
+      EXPECTED_TREE: ${{ needs.prepare.outputs.tree }}
+      MINT_ADW: d84c9d80776afe5ec90ba7aa40c6dbfa91407bb3
+      ADAPTA: ac83b1b78641aad5dbd190d85757118a8070bf37
+      EXAMPLES: 7517724e979ed1614fef1bf5b09b02dfe8df9f66
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.prepare.outputs.downstream }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recreate the candidate and verify the installed theme
+        run: |
+          set -eu
+          git fetch --no-tags https://github.com/lassekongo83/adw-gtk3.git "$UPSTREAM"
+          git -c user.name=upstream-sync -c user.email=upstream-sync@users.noreply.github.com \
+            merge --no-ff --no-commit "$UPSTREAM"
+          test "$(git write-tree)" = "$EXPECTED_TREE"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends meson ninja-build
+          npm install --prefix "$RUNNER_TEMP/sass" sass@1.98.0
+          export PATH="$RUNNER_TEMP/sass/node_modules/.bin:$PATH"
+          git worktree add --detach "$RUNNER_TEMP/upstream" "$UPSTREAM"
+          meson setup "$RUNNER_TEMP/base-build" "$RUNNER_TEMP/upstream" --prefix "$RUNNER_TEMP/base-install"
+          meson install -C "$RUNNER_TEMP/base-build"
+          meson setup "$RUNNER_TEMP/candidate-build" --prefix "$RUNNER_TEMP/candidate-install"
+          meson install -C "$RUNNER_TEMP/candidate-build"
+          python3 tests/check-install.py "$RUNNER_TEMP/candidate-install/share/themes" "$RUNNER_TEMP/base-install/share/themes"
+      - name: Validate native provider loading and live theme changes
+        run: bash tests/native/ci-run.sh "$MODE"
+  publish:
+    needs: [prepare, validate]
+    if: needs.prepare.outputs.tree != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      DOWNSTREAM: ${{ needs.prepare.outputs.downstream }}
+      UPSTREAM: ${{ needs.prepare.outputs.upstream }}
+      EXPECTED_TREE: ${{ needs.prepare.outputs.tree }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.prepare.outputs.downstream }}
+          fetch-depth: 0
+      - name: Publish the verified merge
+        run: |
+          set -eu
+          git fetch --no-tags origin main
+          if [ "$(git rev-parse FETCH_HEAD)" != "$DOWNSTREAM" ]; then
+            echo '::error::Main advanced during validation. Re-run synchronization.'
+            exit 1
+          fi
+          git fetch --no-tags https://github.com/lassekongo83/adw-gtk3.git "$UPSTREAM"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-ff --no-commit "$UPSTREAM"
+          test "$(git write-tree)" = "$EXPECTED_TREE"
+          git commit -m "Merge upstream adw-gtk3"
+          git push origin HEAD:refs/heads/main

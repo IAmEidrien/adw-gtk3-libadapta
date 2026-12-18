@@ -1,0 +1,78 @@
+name: Validate Adwaita compatibility
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends meson ninja-build
+          npm install --prefix "$RUNNER_TEMP/sass" sass@1.98.0
+          echo "$RUNNER_TEMP/sass/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Verify the upstream overlap guard
+        run: bash tests/check-sync.sh
+      - name: Build and compare upstream and fork packages
+        run: |
+          git fetch --no-tags https://github.com/lassekongo83/adw-gtk3.git main
+          baseline=$(git merge-base HEAD FETCH_HEAD)
+          git worktree add --detach "$RUNNER_TEMP/upstream" "$baseline"
+          meson setup "$RUNNER_TEMP/base-build" "$RUNNER_TEMP/upstream" --prefix "$RUNNER_TEMP/base-install"
+          meson install -C "$RUNNER_TEMP/base-build"
+          meson setup "$RUNNER_TEMP/theme-build" --prefix "$RUNNER_TEMP/theme-install"
+          meson install -C "$RUNNER_TEMP/theme-build"
+          python3 tests/check-install.py "$RUNNER_TEMP/theme-install/share/themes" "$RUNNER_TEMP/base-install/share/themes"
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [stock, mint, adapta, modern]
+    env:
+      MODE: ${{ matrix.mode }}
+      MINT_ADW: d84c9d80776afe5ec90ba7aa40c6dbfa91407bb3
+      ADAPTA: ac83b1b78641aad5dbd190d85757118a8070bf37
+      EXAMPLES: 7517724e979ed1614fef1bf5b09b02dfe8df9f66
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Run native applications at 100% and 200%
+        run: |
+          bash tests/native/ci-run.sh "$MODE"
+      - name: Print test diagnostics
+        if: failure()
+        run: find output -name '*.log' -print -exec tail -40 {} \;
+      - name: Capture visual evidence
+        if: always()
+        run: |
+          if find output -name '*.png' -print -quit | grep -q .; then
+            if ! /usr/bin/python3 -c 'import PIL' 2>/dev/null; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq python3-pil
+            fi
+            /usr/bin/python3 tests/native/contact-sheet.py output output/review.jpg
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adwaita-${{ matrix.mode }}
+          path: |
+            output/**/*.png
+            output/**/*.jpg
+            output/**/*.json
+            output/**/*.log
+          retention-days: 14

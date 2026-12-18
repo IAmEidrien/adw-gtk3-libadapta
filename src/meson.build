@@ -12,3 +12,5 @@ sass = find_program('sass')
 # Files can't have the same names in the build dir, so I need to put the meson junk in 2 dirs
 subdir('theme-light')
 subdir('theme-dark')
+
+subdir('compat')

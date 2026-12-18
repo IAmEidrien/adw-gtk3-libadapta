@@ -1,7 +1,7 @@
 <div align="center">
   
-# adw-gtk3
-An unofficial GTK3 port of [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/).
+# adw-gtk3-libadapta
+A fork of [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) with versioned theme support for Linux Mint's patched libadwaita 1.5 and libadapta 1.5, based on [libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/).
 
 <sup>*This port does not claim to be a 100% look-a-like of libadwaita. There are some limitations to what GTK3 can do.*</sup>
 
@@ -30,91 +30,40 @@ An unofficial GTK3 port of [libadwaita](https://gnome.pages.gitlab.gnome.org/lib
 
 </div>
 
-<div align="center">
+This fork installs both `adw-gtk3` and `adw-gtk3-dark`. Each includes shared
+modern Adwaita colors and widget refinements for **libadapta 1.5** and **Linux
+Mint's patched libadwaita 1.5** that reads the `libadwaita-1.5` theme directory.
+These hooks work on Linux distributions that ship those library builds.
+Unmodified GNOME libadwaita continues using its built-in stylesheet.
+High Contrast uses each library's native style.
 
-| Tarball | Repository | Flatpak | Source | Snap/Ubuntu |
-|:---:|:---:|:---:|:---:|:---:|
-| 📦 [Download](https://github.com/lassekongo83/adw-gtk3/releases/latest)  | ⬇️ [See info below](#repositories) | 📦 [See info below](#flatpak) | 🔧 [More information](src/README.md) | 📦 [See info below](#snap)
+Install Git, Meson 1.3.2 or newer, Ninja, Python 3 and Dart Sass, with the
+`sass` executable on your PATH. Then install into your account's data directory.
 
-If you download the tarball, then extract the content of the file to: `~/.local/share/themes/`
-
-</div>
-
-### Repositories
-On some distributions you can install the theme with the package manager.
-
-<div align="center">
-
-| Distribution | Command/Info |
-|:--|:--|
-| Fedora |`dnf install adw-gtk3-theme` |
-| Arch | `pacman -S adw-gtk-theme` |
-| Manjaro | `pamac install adw-gtk3` |
-| Debian | [3rd party repo](https://gitlab.com/julianfairfax/package-repo#how-to-add-repository-for-debian-based-linux-distributions) |
-
-<sub>These are maintained by [contributors](#credits).</sub>
-
-</div>
-
-### Flatpak
-Flatpak applications will not be styled unless you choose **one** of the installation options below.
-
-* Install themes from Flathub:
-    * Does not work with non-libadwaita GTK4 apps.
-
-```bash
-flatpak install org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark
+```sh
+git clone https://github.com/IAmEidrien/adw-gtk3-libadapta.git
+cd adw-gtk3-libadapta
+meson setup build --prefix "$HOME/.local" --datadir "${XDG_DATA_HOME:-$HOME/.local/share}"
+meson install -C build
 ```
 
-* Use flatpak override:
-    * Works with non-libadwaita GTK4 apps if the theme is installed in `~/.local/share/themes`
+Select **adw-gtk3** or **adw-gtk3-dark** in your desktop's GTK theme settings.
+Choose the system light or dark appearance separately so applications using
+the library's system color scheme pick up the corresponding palette.
 
-```bash
-sudo flatpak override --filesystem=xdg-data/themes
-sudo flatpak mask org.gtk.Gtk3theme.adw-gtk3
-sudo flatpak mask org.gtk.Gtk3theme.adw-gtk3-dark
+To update from the checkout, run:
+
+```sh
+git pull --ff-only
+meson install -C build
 ```
 
-### Snap
-
-Snap apps only use themes that are provided by a theme Snap.
-* You can install the Snap version via the Snap Store or using this command:
-```bash
-sudo snap install gtk-theme-adw-gtk3
-```
-
-The official version of adw-gtk3 can be viewed by clicking the button below.
-
-<a href="https://snapcraft.io/gtk-theme-adw-gtk3">
-    <img alt="Get it from the Snap Store" src=https://snapcraft.io/en/dark/install.svg />
-  </a>
-
-
-#### How to activate the theme
-
-1. Install `gnome-tweaks` and set the theme under *Appearance > Legacy Applications*. For dark themes, adjust in `gnome-control-center` > *Appearance*.
-2. Optional: You can also use `gsettings` to switch themes:
-
-Light theme:
-```bash
-gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' && gsettings set org.gnome.desktop.interface color-scheme 'default'
-```
-Dark theme:
-```bash
-gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' && gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
-```
-Revert to default:
-```bash
-gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' && gsettings set org.gnome.desktop.interface color-scheme 'default'
-```
-
-If for some reason the dark theme isn't applied to some GTK4 applications, try to add this to `~/.config/gtk-4.0/settings.ini`:
-```
-[Settings]
-gtk-application-prefer-dark-theme=1
-gtk-theme-name=adw-gtk3-dark
-```
-And then relog.
+Both commands work without administrator privileges. Sandboxed applications
+must have access to the installed theme and use a supported library build.
+The original upstream GTK3 and regular GTK4 assets still ship with the theme.
+See [upstream adw-gtk3](https://github.com/lassekongo83/adw-gtk3) for its
+distribution packages and [compatibility notes](COMPATIBILITY.md) for the
+versioned hooks and validation.
 
 <div align="center">
 
