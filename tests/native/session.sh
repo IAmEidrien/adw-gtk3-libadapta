@@ -18,10 +18,19 @@ unset GTK_THEME GTK_DEBUG ADW_DEBUG_THEME_NAME ADAP_DEBUG_THEME_NAME
 openbox >"$output/window-manager.log" 2>&1 &
 wm=$!
 child=
-trap 'kill "$wm" ${child:+"$child"} 2>/dev/null || true' EXIT
+system_bus=
+if [[ $mode == modern ]]; then
+    export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$output/system-bus"
+    dbus-daemon --session --nofork --address="$DBUS_SYSTEM_BUS_ADDRESS" >"$output/system-bus.log" 2>&1 &
+    system_bus=$!
+fi
+trap 'kill "$wm" ${child:+"$child"} ${system_bus:+"$system_bus"} 2>/dev/null || true' EXIT
 sleep 0.3
 gsettings set org.gnome.desktop.interface gtk-theme Adwaita
 gsettings set org.gnome.desktop.interface color-scheme default
+if gsettings list-keys org.gnome.desktop.interface | grep -qx accent-color; then
+    gsettings set org.gnome.desktop.interface accent-color blue
+fi
 
 appearance() {
     export PROBE_DARK=0 PROBE_THEME=Adwaita

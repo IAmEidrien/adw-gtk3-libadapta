@@ -44,3 +44,30 @@ headerbar.default-decoration windowcontrols > button > image {
 popover.menu scrollbar.vertical > range > trough > slider {
   min-height: 26px;
 }
+
+/* Adwaita 1.9 uses a tinted surface for destructive actions. Keep the
+ * original focus outline and disabled filter on the button. */
+button.destructive-action:not(.flat):not(.osd) {
+  color: @destructive_color;
+  background-color: alpha(currentColor, 0.15);
+  background-image: none;
+}
+
+button.destructive-action:not(.flat):not(.osd):hover {
+  background-color: alpha(currentColor, 0.20);
+}
+
+button.destructive-action:not(.flat):not(.osd):active,
+button.destructive-action:not(.flat):not(.osd).keyboard-activating,
+button.destructive-action:not(.flat):not(.osd):checked {
+  background-color: alpha(currentColor, 0.35);
+}
+
+button.destructive-action:not(.flat):not(.osd):checked:hover {
+  background-color: alpha(currentColor, 0.40);
+}
+
+button.destructive-action:not(.flat):not(.osd):checked:active,
+button.destructive-action:not(.flat):not(.osd):checked.keyboard-activating {
+  background-color: alpha(currentColor, 0.45);
+}
