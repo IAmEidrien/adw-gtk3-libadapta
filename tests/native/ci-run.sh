@@ -4,7 +4,7 @@ set -euo pipefail
 MODE=$1
 mkdir -p output
 tools='python3 python3-gi dbus-x11 libglib2.0-bin dconf-gsettings-backend xvfb xauth x11-utils xdotool imagemagick openbox librsvg2-common'
-desktop='gnome-control-center gsettings-desktop-schemas gir1.2-adw-1'
+desktop='gnome-control-center gsettings-desktop-schemas gir1.2-adw-1 gstreamer1.0-plugins-base gstreamer1.0-plugins-good'
 if [ "$MODE" = modern ]; then
   docker run --rm -e DEPS="$tools $desktop" -e OWNER="$(id -u):$(id -g)" -v "$PWD:/work" -w /work ubuntu:26.04 bash -ec '
     export DEBIAN_FRONTEND=noninteractive

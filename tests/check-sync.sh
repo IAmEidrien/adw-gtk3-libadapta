@@ -33,7 +33,7 @@ mkdir -p src/libadapta-1.5
 echo 'base CSS' > src/libadapta-1.5/base.css
 git add .
 git commit -qm 'Add overlapping support'
-if bash "$guard" "$base" HEAD 2>error.log; then
+if GITHUB_STEP_SUMMARY= bash "$guard" "$base" HEAD 2>error.log; then
     echo 'The overlap guard accepted a new libadapta hook' >&2
     exit 1
 fi

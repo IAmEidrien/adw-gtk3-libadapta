@@ -152,7 +152,7 @@ def activated(app):
             measurements['final'] = measure()
             assert measurements['initial']['colors'] == measurements['final']['colors']
             measurements['library'] = f'{Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}'
-            args.report.write_text(json.dumps(measurements, indent=2))
+            args.report.write_text(json.dumps(measurements, indent=2) + '\n')
         except Exception:
             traceback.print_exc()
             exit_code = 1

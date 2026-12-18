@@ -106,8 +106,7 @@ if [[ $case == themed ]]; then
     for scheme in light dark; do
         appearance "$scheme"
         report="$output/probe-contrast-$scheme.json"
-        ADW_DEBUG_HIGH_CONTRAST=1 ADAP_DEBUG_HIGH_CONTRAST=1 capture "probe-contrast-$scheme" '^Adwaita style probe
- "$report" \
+        ADW_DEBUG_HIGH_CONTRAST=1 ADAP_DEBUG_HIGH_CONTRAST=1 capture "probe-contrast-$scheme" '^Adwaita style probe$' "$report" \
             /usr/bin/python3 "$here/probe.py" "$library" contrast "$minor" "$report"
         cat "$report"
     done
