@@ -21,15 +21,15 @@ Make sure you can run `sass --version` before continuing. If that command displa
 When the above requirements are installed, simply run these commands:
 
 ```bash
-git clone https://github.com/lassekongo83/adw-gtk3.git
-cd adw-gtk3
+git clone https://github.com/IAmEidrien/adw-gtk3-libadapta.git
+cd adw-gtk3-libadapta
 meson setup -Dprefix="${HOME}/.local" build
 ninja -C build install
 ```
 
 ### Updating the theme from git
-1. Navigate to the `adw-gtk3` folder that was originally cloned. (If you removed it, do the steps above instead).
-2. Then run: `git pull && ninja -C build install`
+1. Navigate to the `adw-gtk3-libadapta` folder that was originally cloned. (If you removed it, do the steps above instead).
+2. Then run: `git pull --ff-only && meson install -C build`
 
 ## Information for contributors
 

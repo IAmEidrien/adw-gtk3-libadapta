@@ -55,8 +55,22 @@ capture() {
         echo "Window or test report missing for $name" >&2
         return 1
     fi
-    sleep 0.35
-    import -window "$id" "$output/$name.png"
+    xdotool windowraise "$id"
+    info=$(xwininfo -id "$id")
+    x=$(awk '/Absolute upper-left X:/ {print $NF}' <<< "$info")
+    y=$(awk '/Absolute upper-left Y:/ {print $NF}' <<< "$info")
+    width=$(awk '/^ *Width:/ {print $NF}' <<< "$info")
+    height=$(awk '/^ *Height:/ {print $NF}' <<< "$info")
+    for _ in {1..12}; do
+        sleep 0.35
+        import -window root -crop "${width}x${height}+$x+$y" "$output/$name.png"
+        if [[ $(identify -format '%k' "$output/$name.png") -gt 20 ]]; then break; fi
+    done
+    if [[ $(identify -format '%k' "$output/$name.png") -le 20 ]]; then
+        printf 'Window remained blank for %s\n%s\n' "$name" "$info" >&2
+        cat "$output/$name.log"
+        return 1
+    fi
     kill "$child" 2>/dev/null || true
     wait "$child" 2>/dev/null || true
     child=
