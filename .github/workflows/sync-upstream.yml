@@ -1,8 +1,7 @@
 name: Sync upstream adw-gtk3
 on:
-  schedule:
-    - cron: '23 7 * * 1'
-  workflow_dispatch:
+  push:
+    branches: [validation/adw-compat]
 
 permissions:
   contents: read
@@ -13,7 +12,7 @@ concurrency:
 
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/validation/adw-compat'
     runs-on: ubuntu-24.04
     outputs:
       downstream: ${{ steps.merge.outputs.downstream }}
@@ -22,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: main
+          ref: validation/adw-compat
           fetch-depth: 0
           persist-credentials: false
       - name: Check for a conflict-free, non-overlapping merge
@@ -89,7 +88,7 @@ jobs:
         run: bash tests/native/ci-run.sh "$MODE"
   publish:
     needs: [prepare, validate]
-    if: needs.prepare.outputs.tree != ''
+    if: false
     runs-on: ubuntu-24.04
     permissions:
       contents: write

@@ -42,6 +42,7 @@ appearance() {
 capture() {
     local name=$1 title=$2 report=$3
     shift 3
+    printf 'Capturing %s at %s×\n' "$name" "$scale"
     "$@" >"$output/$name.log" 2>&1 &
     child=$!
     local id=
@@ -73,6 +74,11 @@ capture() {
         return 1
     fi
     kill "$child" 2>/dev/null || true
+    for _ in {1..10}; do
+        if ! kill -0 "$child" 2>/dev/null; then break; fi
+        sleep 0.1
+    done
+    kill -KILL "$child" 2>/dev/null || true
     wait "$child" 2>/dev/null || true
     child=
     if grep -E 'Theme parser error|CSS parser error|Failed to (import|load.*(svg|png|\.css))|Unable to load resource' \

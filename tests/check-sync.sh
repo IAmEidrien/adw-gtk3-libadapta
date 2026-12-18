@@ -39,4 +39,19 @@ if GITHUB_STEP_SUMMARY= bash "$guard" "$base" HEAD 2>error.log; then
 fi
 grep -q 'Review overlap' error.log
 
-echo 'Sync guard accepts ordinary changes and flags overlapping hooks'
+git switch -q --detach "$base"
+printf 'upstream edit\n' > src/theme.css
+git commit -qam 'Edit shared styling upstream'
+upstream_edit=$(git rev-parse HEAD)
+git switch -q main
+printf 'fork edit\n' > src/theme.css
+git commit -qam 'Edit the same line in the fork'
+if git merge --quiet --no-ff --no-commit "$upstream_edit" >conflict.log 2>&1; then
+    echo 'The conflict test merged changes to the same line' >&2
+    exit 1
+fi
+grep -q 'CONFLICT' conflict.log
+git merge --abort
+test "$(cat src/theme.css)" = 'fork edit'
+
+echo 'Sync guard preserves fork files and flags overlaps and conflicts'

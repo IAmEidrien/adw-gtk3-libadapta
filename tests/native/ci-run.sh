@@ -8,8 +8,9 @@ desktop='gnome-control-center gsettings-desktop-schemas gir1.2-adw-1 gstreamer1.
 if [ "$MODE" = modern ]; then
   docker run --rm -e DEPS="$tools $desktop" -e OWNER="$(id -u):$(id -g)" -v "$PWD:/work" -w /work ubuntu:26.04 bash -ec '
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -qq
-    apt-get install -y -qq --no-install-recommends $DEPS
+    timeout 120 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 update -qq
+    timeout 220 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 install -y -qq --no-install-recommends $DEPS
+    gnome-control-center --version
     for scale in 1 2; do
       dbus-run-session -- xvfb-run -a -s "-screen 0 2400x1800x24" bash tests/native/session.sh modern "/work/output/modern-$scale" "$scale"
     done
