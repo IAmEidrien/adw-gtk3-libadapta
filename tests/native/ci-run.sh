@@ -3,7 +3,7 @@
 set -euo pipefail
 MODE=$1
 mkdir -p output
-tools='python3 python3-gi dbus-x11 libglib2.0-bin dconf-gsettings-backend xvfb xauth xdotool imagemagick openbox'
+tools='python3 python3-gi dbus-x11 libglib2.0-bin dconf-gsettings-backend xvfb xauth x11-utils xdotool imagemagick openbox librsvg2-common'
 desktop='gnome-control-center gsettings-desktop-schemas gir1.2-adw-1'
 if [ "$MODE" = modern ]; then
   docker run --rm -e DEPS="$tools $desktop" -e OWNER="$(id -u):$(id -g)" -v "$PWD:/work" -w /work ubuntu:26.04 bash -ec '
@@ -50,6 +50,11 @@ if [ "$MODE" = adapta ]; then
   git init -q "$RUNNER_TEMP/examples"
   git -C "$RUNNER_TEMP/examples" fetch --depth=1 https://github.com/xapp-project/libadapta-examples.git "$EXAMPLES"
   git -C "$RUNNER_TEMP/examples" checkout -q FETCH_HEAD
+  git init -q "$RUNNER_TEMP/xapp-icons"
+  git -C "$RUNNER_TEMP/xapp-icons" fetch --depth=1 https://github.com/xapp-project/xapp-symbolic-icons.git 50f47ee6ec0e754449c7fc8923a014e5eb0868d9
+  git -C "$RUNNER_TEMP/xapp-icons" checkout -q FETCH_HEAD
+  meson setup "$RUNNER_TEMP/icons-build" "$RUNNER_TEMP/xapp-icons" --prefix "$RUNNER_TEMP/theme"
+  meson install -C "$RUNNER_TEMP/icons-build"
 fi
 for scale in 1 2; do
   dbus-run-session -- xvfb-run -a -s "-screen 0 2400x1800x24" \

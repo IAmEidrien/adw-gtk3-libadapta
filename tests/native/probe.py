@@ -60,6 +60,7 @@ def activated(app):
     destructive = Gtk.Button(label='Destructive', css_classes=['destructive-action'])
     for button in (normal, suggested, destructive):
         buttons.append(button)
+    buttons.append(Gtk.CheckButton(label='Selected', active=True))
     box.append(buttons)
     slider = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
     slider.set_value(43)
@@ -111,6 +112,11 @@ def activated(app):
         normal.set_focus_on_click(True)
         measurements['initial'] = measure()
         if args.case == 'themed':
+            namespace = 'Adwaita' if args.library == 'Adw' else 'Adapta'
+            for asset in ('check-symbolic.svg', 'dash-symbolic.svg', 'devel-symbolic.svg'):
+                data = Gio.resources_lookup_data(f'/org/gnome/{namespace}/styles/assets/{asset}',
+                                                 Gio.ResourceLookupFlags.NONE)
+                assert data.get_size() > 0
             assert colors()['window_bg_color'] == ([34, 34, 38] if manager.get_dark() else [250, 250, 251])
             # Switch theme name and color scheme through the live Settings
             # loader with the same window and resource providers still active.
@@ -118,7 +124,8 @@ def activated(app):
             manager.set_color_scheme(Adw.ColorScheme.FORCE_LIGHT)
             return True
         if args.case == 'contrast':
-            assert colors()['window_bg_color'] == [250, 250, 250], 'expected the native high-contrast palette'
+            expected = [36, 36, 36] if manager.get_dark() else [250, 250, 250]
+            assert colors()['window_bg_color'] == expected, 'expected the native high-contrast palette'
         return False
 
     def dispatch():

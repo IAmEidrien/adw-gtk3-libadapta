@@ -22,6 +22,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends meson ninja-build
           npm install --prefix "$RUNNER_TEMP/sass" sass@1.98.0
           echo "$RUNNER_TEMP/sass/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Verify the upstream overlap guard
+        run: bash tests/check-sync.sh
       - name: Build and compare upstream and fork packages
         run: |
           git fetch --no-tags https://github.com/lassekongo83/adw-gtk3.git main

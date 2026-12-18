@@ -35,6 +35,7 @@ appearance() {
         scheme=prefer-dark
     fi
     gsettings set org.gnome.desktop.interface gtk-theme "$PROBE_THEME"
+    export ADW_DEBUG_COLOR_SCHEME="$scheme" ADAP_DEBUG_COLOR_SCHEME="$scheme"
     gsettings set org.gnome.desktop.interface color-scheme "$scheme"
 }
 
@@ -102,9 +103,12 @@ for scheme in light dark; do
     fi
 done
 if [[ $case == themed ]]; then
-    appearance light
-    report="$output/probe-contrast.json"
-    ADW_DEBUG_HIGH_CONTRAST=1 ADAP_DEBUG_HIGH_CONTRAST=1 capture "probe-contrast" '^Adwaita style probe$' "$report" \
-        /usr/bin/python3 "$here/probe.py" "$library" contrast "$minor" "$report"
-    cat "$report"
+    for scheme in light dark; do
+        appearance "$scheme"
+        report="$output/probe-contrast-$scheme.json"
+        ADW_DEBUG_HIGH_CONTRAST=1 ADAP_DEBUG_HIGH_CONTRAST=1 capture "probe-contrast-$scheme" '^Adwaita style probe
+ "$report" \
+            /usr/bin/python3 "$here/probe.py" "$library" contrast "$minor" "$report"
+        cat "$report"
+    done
 fi
