@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+/* Geometry and shadows based on libadwaita 1.9 (GNOME libadwaita contributors). */
+
+window.csd {
+  border-radius: 15px;
+  box-shadow: 0 0 14px 5px rgba(0, 0, 0, 0.15),
+              0 0 5px 2px rgba(0, 0, 0, 0.10),
+              0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+window.csd:backdrop {
+  box-shadow: 0 0 14px 5px transparent,
+              0 0 10px 5px rgba(0, 0, 0, 0.08),
+              0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+window.csd.dialog.message,
+window.csd.messagedialog {
+  box-shadow: 0 0 14px 2px rgba(0, 0, 6, 0.03),
+              0 0 5px 2px rgba(0, 0, 6, 0.10),
+              0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+windowcontrols > button > image {
+  padding: 4px;
+}
+
+headerbar.default-decoration windowcontrols > button > image {
+  padding: 3px;
+}
+
+.navigation-sidebar > .header > separator {
+  margin: 6px;
+}
+
+.navigation-sidebar > .header > .heading {
+  margin: 12px;
+}
+
+.navigation-sidebar > .header.first > .heading {
+  margin-top: 0;
+}
+
+popover.menu scrollbar.vertical > range > trough > slider {
+  min-height: 26px;
+}

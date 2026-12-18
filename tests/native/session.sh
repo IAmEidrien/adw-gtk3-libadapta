@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LGPL-2.1-or-later
+set -euo pipefail
+
+mode=$1
+output=$2
+scale=$3
+refs=${4:-}
+here=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$output"
+export XDG_CONFIG_HOME="$output/config" XDG_CACHE_HOME="$output/cache"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+dbus-update-activation-environment XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME
+export XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=GNOME GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none
+export GDK_SCALE="$scale" GDK_DPI_SCALE=1
+unset GTK_THEME GTK_DEBUG ADW_DEBUG_THEME_NAME ADAP_DEBUG_THEME_NAME
+
+openbox >"$output/window-manager.log" 2>&1 &
+wm=$!
+child=
+trap 'kill "$wm" ${child:+"$child"} 2>/dev/null || true' EXIT
+sleep 0.3
+gsettings set org.gnome.desktop.interface gtk-theme Adwaita
+gsettings set org.gnome.desktop.interface color-scheme default
+
+appearance() {
+    export PROBE_DARK=0 PROBE_THEME=Adwaita
+    if [[ $mode != stock && $mode != modern ]]; then
+        PROBE_THEME=adw-gtk3
+    fi
+    local scheme=default
+    if [[ $1 == dark ]]; then
+        if [[ $PROBE_THEME == adw-gtk3 ]]; then PROBE_THEME=adw-gtk3-dark; fi
+        PROBE_DARK=1
+        scheme=prefer-dark
+    fi
+    gsettings set org.gnome.desktop.interface gtk-theme "$PROBE_THEME"
+    gsettings set org.gnome.desktop.interface color-scheme "$scheme"
+}
+
+capture() {
+    local name=$1 title=$2 report=$3
+    shift 3
+    "$@" >"$output/$name.log" 2>&1 &
+    child=$!
+    local id=
+    for _ in {1..100}; do
+        id=$(xdotool search --onlyvisible --name "$title" 2>/dev/null | tail -1 || :)
+        if [[ -n $id && ( -z $report || -s $report ) ]]; then break; fi
+        if ! kill -0 "$child" 2>/dev/null; then break; fi
+        sleep 0.12
+    done
+    if [[ -z $id || ( -n $report && ! -s $report ) ]]; then
+        cat "$output/$name.log"
+        echo "Window or test report missing for $name" >&2
+        return 1
+    fi
+    sleep 0.35
+    import -window "$id" "$output/$name.png"
+    kill "$child" 2>/dev/null || true
+    wait "$child" 2>/dev/null || true
+    child=
+    if grep -E 'Theme parser error|CSS parser error|Failed to (import|load.*(svg|png|\.css))|Unable to load resource' \
+            "$output/$name.log"; then
+        echo "CSS or asset failure in $name" >&2
+        return 1
+    fi
+}
+
+library=Adw minor=5 case=baseline
+if [[ $mode == modern ]]; then minor=9; fi
+if [[ $mode == mint ]]; then case=themed; fi
+if [[ $mode == adapta ]]; then library=Adap case=themed; fi
+
+for scheme in light dark; do
+    appearance "$scheme"
+    report="$output/probe-$scheme.json"
+    capture "probe-$scheme" '^Adwaita style probe$' "$report" \
+        /usr/bin/python3 "$here/probe.py" "$library" "$case" "$minor" "$report"
+    cat "$report"
+    if [[ $mode != adapta ]]; then
+        capture "settings-$scheme" 'Settings' '' gnome-control-center mouse
+    fi
+    if [[ $mode == mint ]]; then
+        capture "demo-$scheme" 'Adwaita' '' adwaita-1-demo
+    elif [[ $mode == adapta ]]; then
+        capture "example-$scheme" 'Python libAdapta example' '' /usr/bin/python3 "$refs/apps/python_app.py"
+    fi
+done
+if [[ $case == themed ]]; then
+    appearance light
+    report="$output/probe-contrast.json"
+    ADW_DEBUG_HIGH_CONTRAST=1 ADAP_DEBUG_HIGH_CONTRAST=1 capture "probe-contrast" '^Adwaita style probe$' "$report" \
+        /usr/bin/python3 "$here/probe.py" "$library" contrast "$minor" "$report"
+    cat "$report"
+fi
